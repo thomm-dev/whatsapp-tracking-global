@@ -143,6 +143,7 @@ export function leadFromContact(
     tags: contact.tags ?? [],
     variables,
     lastActivityAt: contact.last_activity_at ?? null,
+    created_at: contact.created_at ?? null,
     lastMessagePreview,
     unread,
     funnelId: flowId,
@@ -167,6 +168,7 @@ export function leadFromChat(chat: SpChat, flow: FlowIdentity, botName: string):
     chat.inbox_unread ?? 0,
   );
 }
+
 
 export function buildFunnels(
   flows: FlowWithBot[],

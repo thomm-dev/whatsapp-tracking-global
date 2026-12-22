@@ -17,6 +17,7 @@ export interface AppEnv {
   responsibleOptions: string[];
   funnelStageVariable: string;
   funnelStages: string[];
+  timezone: string;
   supabaseUrl?: string;
   supabaseServiceRoleKey?: string;
 }
@@ -53,10 +54,11 @@ export function getEnv(): AppEnv {
       .map((name) => name.trim())
       .filter(Boolean),
     funnelStageVariable: clean(env.FUNNEL_STAGE_VARIABLE) ?? "etapa_funil",
-    funnelStages: (clean(env.FUNNEL_STAGES) ?? "FUP,Ligação,Reunião,Venda")
+    funnelStages: (clean(env.FUNNEL_STAGES) ?? "FUP,Ligação,Reunião,No Show,Fechamento,Venda")
       .split(",")
       .map((stage) => stage.trim())
       .filter(Boolean),
+    timezone: clean(env.TIMEZONE) ?? "America/Sao_Paulo",
     supabaseUrl: clean(env.SUPABASE_URL),
     supabaseServiceRoleKey: clean(env.SUPABASE_SERVICE_ROLE_KEY),
   };

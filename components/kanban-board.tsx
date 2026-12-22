@@ -26,6 +26,8 @@ const TONE_CHIP: Record<StageTone, string> = {
   amber: "bg-amber-50 text-amber-600",
   violet: "bg-violet-50 text-violet-600",
   slate: "bg-slate-100 text-slate-500",
+  cyan: "bg-cyan-50 text-cyan-600",
+  rose: "bg-rose-50 text-rose-600",
 };
 
 /** Chave da coluna de leads sem etapa atribuída. */

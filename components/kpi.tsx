@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-type Tone = "emerald" | "sky" | "amber" | "violet" | "slate";
+type Tone = "emerald" | "sky" | "amber" | "violet" | "slate" | "cyan" | "rose";
 
 const toneClasses: Record<Tone, { iconBg: string; icon: string }> = {
   emerald: { iconBg: "bg-emerald-50", icon: "text-emerald-600" },
@@ -9,6 +9,8 @@ const toneClasses: Record<Tone, { iconBg: string; icon: string }> = {
   amber: { iconBg: "bg-amber-50", icon: "text-amber-600" },
   violet: { iconBg: "bg-violet-50", icon: "text-violet-600" },
   slate: { iconBg: "bg-slate-100", icon: "text-slate-500" },
+  cyan: { iconBg: "bg-cyan-50", icon: "text-cyan-600" },
+  rose: { iconBg: "bg-rose-50", icon: "text-rose-600" },
 };
 
 interface KpiCardProps {

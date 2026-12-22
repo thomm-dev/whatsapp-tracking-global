@@ -34,6 +34,7 @@ export interface Lead {
   tags: string[];
   variables: Record<string, string | number | boolean>;
   lastActivityAt: string | null;
+  created_at?: string | null; // SendPulse field para novos leads
   lastMessagePreview: string | null;
   unread: number;
   funnelId: string;
@@ -117,9 +118,10 @@ export interface DashboardData {
     activeNumbers: number;
     activeFlows: number;
     leadsInFlows: number;
+    newLeadsToday: number;
     metaSpend: number | null;
     metaRevenue: number | null;
-    roi: number | null;
+    roas: number | null;
   };
   sources: SourceState;
   warnings: string[];

@@ -14,8 +14,8 @@ import {
   Table,
   TrendingUp,
   UserCheck,
+  UserPlus,
   Users,
-  Wallet,
   X,
 } from "lucide-react";
 import KanbanBoard from "@/components/kanban-board";
@@ -52,22 +52,6 @@ function rangeFor(days: number): { from: string; to: string } {
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
   return { from: iso(from), to: iso(to) };
-}
-
-/** Limites em timestamp do período local. */
-function rangeBounds(days: number): { start: number; end: number } {
-  const { from, to } = rangeFor(days);
-  return {
-    start: new Date(`${from}T00:00:00`).getTime(),
-    end: new Date(`${to}T23:59:59.999`).getTime(),
-  };
-}
-
-function inRange(value: string | null, bounds: { start: number; end: number }): boolean {
-  if (!value) return false;
-  const time = Date.parse(value);
-  if (Number.isNaN(time)) return false;
-  return time >= bounds.start && time <= bounds.end;
 }
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -287,9 +271,8 @@ export default function Dashboard({ initialData }: DashboardProps) {
   }, []);
 
   const term = normalizeLabel(search);
-  const bounds = rangeBounds(rangeDays);
 
-  // Base: conversas do período selecionado e do número escolhido.
+  // Base: conversas de todos os períodos (sem filtro de data) e do número escolhido.
   const periodConversations = data.recentConversations.filter((lead) => {
     if (botFilter && lead.botId !== botFilter) return false;
     if (responsibleFilter === UNASSIGNED_FILTER) {
@@ -297,7 +280,7 @@ export default function Dashboard({ initialData }: DashboardProps) {
     } else if (responsibleFilter && lead.responsible !== responsibleFilter) {
       return false;
     }
-    return inRange(lead.lastActivityAt, bounds);
+    return true;
   });
 
   const conversations = periodConversations.filter((lead) => {
@@ -312,21 +295,19 @@ export default function Dashboard({ initialData }: DashboardProps) {
   const unassignedCount = periodConversations.filter((lead) => !lead.responsible).length;
   const assignedCount = periodConversations.length - unassignedCount;
 
-  const spendSeries = data.metaDaily.map((point) => point.spend);
-  const roiSeries = data.metaDaily.map((point) =>
-    point.spend > 0 ? ((point.revenue - point.spend) / point.spend) * 100 : 0,
+  const roasSeries = data.metaDaily.map((point) =>
+    point.spend > 0 ? point.revenue / point.spend : 0,
   );
 
-  const roiValue =
-    data.totals.roi === null ? "—" : `${(data.totals.roi * 100).toFixed(0)}%`;
+  const roasValue =
+    data.totals.roas === null ? "—" : `${data.totals.roas.toFixed(1)}x`;
 
-  const roiSubtitle = !data.sources.meta
+  const roasSubtitle = !data.sources.meta
     ? "Meta não conectado"
     : data.totals.metaRevenue === null || data.totals.metaRevenue === 0
       ? "Sem receita registrada"
       : `Receita ${formatCurrency(data.totals.metaRevenue)}`;
 
-  const rangeLabel = rangeDays === 1 ? "Hoje" : `Últimos ${rangeDays} dias`;
   const stageTotal = data.funnelStages.reduce(
     (total, stage) => total + (data.stageCounts[stage] ?? 0),
     0,
@@ -431,7 +412,7 @@ export default function Dashboard({ initialData }: DashboardProps) {
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <span className="text-xs font-medium text-slate-500">Período</span>
+            <span className="text-xs font-medium text-slate-500">Período (Meta Ads)</span>
             <div className="flex flex-wrap gap-1.5">
               {RANGE_OPTIONS.map((option) => {
                 const active = rangeDays === option.days;
@@ -451,7 +432,7 @@ export default function Dashboard({ initialData }: DashboardProps) {
                 );
               })}
             </div>
-            <span className="text-[11px] text-slate-400">Afeta gasto, ROI e conversas</span>
+            <span className="text-[11px] text-slate-400">Afeta apenas o ROAS — conversas mostram todos os períodos</span>
           </div>
 
           <section id="indicadores" className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -468,23 +449,21 @@ export default function Dashboard({ initialData }: DashboardProps) {
             </KpiCard>
 
             <KpiCard
-              label="Gasto Meta Ads"
-              value={data.totals.metaSpend === null ? "—" : formatCurrency(data.totals.metaSpend)}
-              subtitle={data.sources.meta ? rangeLabel : "Meta não conectado"}
-              icon={Wallet}
-              tone="amber"
-            >
-              <Sparkline values={spendSeries} stroke="#f59e0b" />
-            </KpiCard>
+              label="Novos Leads Hoje"
+              value={formatNumber(data.totals.newLeadsToday)}
+              subtitle="Contatos criados hoje"
+              icon={UserPlus}
+              tone="cyan"
+            />
 
             <KpiCard
-              label="ROI"
-              value={roiValue}
-              subtitle={roiSubtitle}
+              label="ROAS"
+              value={roasValue}
+              subtitle={roasSubtitle}
               icon={TrendingUp}
               tone="violet"
             >
-              <Sparkline values={roiSeries} stroke="#8b5cf6" />
+              <Sparkline values={roasSeries} stroke="#8b5cf6" />
             </KpiCard>
 
             {data.funnelStages.map((stage, index) => {

@@ -55,6 +55,7 @@ export interface SpContact {
   variables?: Record<string, string | number | boolean> | unknown[] | null;
   is_chat_opened?: boolean;
   is_banned?: boolean;
+  created_at?: string | null;
   last_activity_at?: string | null;
 }
 

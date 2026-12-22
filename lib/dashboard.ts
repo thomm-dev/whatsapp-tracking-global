@@ -29,13 +29,16 @@ export async function getDashboardData(range?: DateRange): Promise<DashboardData
   const flows = buildFunnels(flowResult.flows, chatResult.chats, env.sendpulseFlowField);
   const numbers = bots.filter((bot) => bot.status === 3).map(toWhatsAppNumber);
   // Lista completa (sem corte) para contar as etapas do funil,
-  // e as 50 mais recentes para a tabela de conversas.
+  // e as 200 mais recentes para a tabela de conversas — sem filtro de data,
+  // para que leads antigos continuem visíveis.
   const builtLeads = buildRecentConversations(bots, chatResult.chats, Number.POSITIVE_INFINITY);
   // Responsável/etapa vêm do Supabase (gravação autoritativa do dashboard);
   // a variável da SendPulse é o eco best-effort.
   const assigned = await applySupabaseAssignments(builtLeads);
-  const recentConversations = assigned.leads.slice(0, 50);
+  const recentConversations = assigned.leads.slice(0, 200);
   const stageCounts = countStages(assigned.leads, env.funnelStages);
+  // Contatos criados hoje (fuso configurado em TIMEZONE, padrão America/Sao_Paulo).
+  const newLeadsToday = countCreatedToday(assigned.leads, env.timezone);
 
   const warnings = [...flowResult.warnings, ...chatResult.warnings, ...(assigned.warning ? [assigned.warning] : [])];
   if (campaignsResult.error) warnings.push(`Meta Ads: ${campaignsResult.error}`);
@@ -44,9 +47,10 @@ export async function getDashboardData(range?: DateRange): Promise<DashboardData
     ? campaignsResult.campaigns.reduce((total, campaign) => total + campaign.spend, 0)
     : null;
   const metaRevenue = campaignsResult.configured ? campaignsResult.revenue : null;
-  const roi =
+  // ROAS = receita / gasto (diferente de ROI, que desconta o gasto).
+  const roas =
     metaSpend !== null && metaSpend > 0 && metaRevenue !== null && metaRevenue > 0
-      ? (metaRevenue - metaSpend) / metaSpend
+      ? metaRevenue / metaSpend
       : null;
 
   return {
@@ -63,9 +67,10 @@ export async function getDashboardData(range?: DateRange): Promise<DashboardData
       activeNumbers: numbers.length,
       activeFlows: flows.filter((flow) => flow.status === "active").length,
       leadsInFlows: flows.reduce((total, flow) => total + flow.leadsCount, 0),
+      newLeadsToday,
       metaSpend,
       metaRevenue,
-      roi,
+      roas,
     },
     sources: {
       sendpulse: true,
@@ -86,6 +91,23 @@ function countStages(leads: Lead[], stages: string[]): Record<string, number> {
   }
 
   return counts;
+}
+
+/** Data local (YYYY-MM-DD) de um instante, no fuso informado. */
+function localDate(value: Date, timeZone: string): string {
+  // en-CA formata como YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(value);
+}
+
+/** Conta contatos criados hoje (fuso do TIMEZONE). */
+function countCreatedToday(leads: Lead[], timeZone: string): number {
+  const today = localDate(new Date(), timeZone);
+
+  return leads.reduce((total, lead) => {
+    if (!lead.created_at) return total;
+    const created = localDate(new Date(lead.created_at), timeZone);
+    return created === today ? total + 1 : total;
+  }, 0);
 }
 
 /** Período padrão: dia atual no fuso do servidor. */
